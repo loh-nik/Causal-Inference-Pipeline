@@ -111,7 +111,7 @@ def saveMCCCurve(scores, values, title, filename, errors = [], colors = [], rowL
 
 def saveMCCCurveSubplot(subplotRows, subplotCols, scores, values, title, filename, errors = [], colors = [], rowLabels=[], show = False, save= True, 
                 xscale = "linear", yscale = "linear", figsize=(4.5,4), dpi=300, xlabel ="", ylabel ="", yAxisCut = False,
-                  yAxisLinearLim = 1, quantileLower = [], quantileHigher = [], share_x_axis = True, ylabelLoc = 1):
+                  yAxisLinearLim = 1, quantileLower = [], quantileHigher = [], share_x_axis = True, ylabelLoc = 1, ylims = None, gridded = False):
     """Draws subplots with lines for data rows, optionally with error bars.
     \nScores are the MCC score values, in a 3D array with first dimension as the number of subplots, second dim as data lines drawn, \
     and third dimension equaling values dimension. 
@@ -127,6 +127,10 @@ def saveMCCCurveSubplot(subplotRows, subplotCols, scores, values, title, filenam
     # plt.suptitle(title, fontsize=15)
     for i, scoreTuple in enumerate(scores):
         ax = axes[i]
+        if gridded:
+            ax.grid(True, color='gray', linestyle='-', linewidth=0.5)
+        if ylims is not None:
+            ax.set_ylim(ylims[0], ylims[1])
         if len(errors) > 0:
             errorTuple = errors[i]
         if len(colors) > 0:
@@ -193,7 +197,7 @@ def saveMCCScatter(scores, values, title, filename, errors = [], colors = [], ro
                 xscale = "linear", yscale = "linear", figsize=(4.5,4), dpi=300, xlabel ="", ylabel ="", yAxisCut = False,
                   yAxisLinearLim = 1, quantileLower = [], quantileHigher = [], marker = 'o',
                    linestyles = [], legend_outside = False, ylim = None, legend = True, xTickLabels = True, yTickLabels=True, fontsizeFactor = 1,
-                   legendColumns = 1):
+                   legendColumns = 1, gridded = False):
     """Draws a plot with markers for data points, optionally with error bars.
     \nScores are the MCC score values, in a 2D array with first dimension as the number of data lines drawn, \
     and second dimension equaling values dimension. 
@@ -223,6 +227,9 @@ def saveMCCScatter(scores, values, title, filename, errors = [], colors = [], ro
     plt.xticks(fontsize=14*fontsizeFactor)
     plt.yticks(fontsize=14*fontsizeFactor)
     ax = plt.gca()
+    if gridded:
+        ax.grid(True, color='gray', linestyle='-', linewidth=0.5)
+    
     if not xTickLabels:
         ax.set(xticklabels=[])
     if not yTickLabels:

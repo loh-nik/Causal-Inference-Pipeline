@@ -192,6 +192,32 @@ def getCascade6dConfoundedBrainpy(confounderFct, couplingMatrix, samples, forcin
                         runner.mon.a[::100], runner.mon.b[::100],runner.mon.c[::100], runner.mon.d[::100])).reshape((7,-1))
     return stacked
 
+def getCascade6dConfounded_Deterministic_Brainpy(confounderFct, couplingMatrix, deltaT, timeSteps, dt_run = 0.001, verbose = True):
+    
+    if couplingMatrix.shape != (6,6):
+        print("Error, coupling matrix not of shape (6,6)")
+        return
+    dt = dt_run
+    sampleSkip = int(deltaT/dt)
+    def function6dConfounded(x,y,z,a,b,c,d,t):
+        values = jnp.stack([x,y,z,a,b,c])
+        minus1 = values-1
+        result = -jnp.power(values, 3) + values + couplingMatrix @ minus1 + confounderFct(d,t)
+        return result[0], result[1], result[2], result[3], result[4], result[5], 0
+    g = lambda x,y,z,a,b,c,d,t: (0,0,0,0,0,0,0)
+
+    integral = bp.sdeint(function6dConfounded, g)
+
+    runner = bp.IntegratorRunner(integral,
+                                monitors=['x', 'y', 'z', 'a', 'b','c','d'],
+                                inits = [1.,1.,1.,1.,1.,1.,0.],
+                                dt=dt,
+                                progress_bar=verbose)
+    runner.run(timeSteps / (1/deltaT))
+    stacked = np.stack((runner.mon.x[::sampleSkip], runner.mon.y[::sampleSkip],runner.mon.z[::sampleSkip], 
+                        runner.mon.a[::sampleSkip], runner.mon.b[::sampleSkip],runner.mon.c[::sampleSkip], runner.mon.d[::sampleSkip])).reshape((7,-1))
+    return stacked
+
 def getVARData(couplingMatrix, samples, noiseScale, seed, delay=0):
     from tigramite.toymodels import structural_causal_processes as toys
     n,_ = couplingMatrix.shape

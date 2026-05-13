@@ -685,6 +685,10 @@ def system6dEvaluations(plotOnly, alpha, samples, randomRuns, tauMax, couplingSt
                                  errors = np.array([finalErr[:,2::3].T, finalErr[:,1::3].T, finalErr[:,::3].T]), show=False, save = True, rowLabels=[], figsize=(4,10),
                         xlabel = "Variable Count", ylabel ="Matthews Correlation Coefficient")
         
+        vis.saveMCCCurveSubplot(3, 1, np.array([final[:,2::3].T, final[:,1::3].T, final[:,::3].T]), sizes, "", diag_dir + "/SystemCascSubplots_yLim",
+                                 errors = np.array([finalErr[:,2::3].T, finalErr[:,1::3].T, finalErr[:,::3].T]), show=False, save = True, rowLabels=[], figsize=(4,10),
+                        xlabel = "Variable Count", ylabel ="Matthews Correlation Coefficient", ylims = [-0.1, 1.2], gridded = True)
+
         vis.saveMCCCurve(final.T, sizes, "", diag_dir + "/SystemCasc", [], show=False, save = True, rowLabels=["GCSS-LD", "LKIF-LD", "PCMCI-LD","GCSS-HD", "LKIF-HD", "PCMCI-HD"], 
                         colors=[defaultCols[0], defaultCols[1], defaultCols[2], scale_lightness(defaultCols[0], 1.6), scale_lightness(defaultCols[1], 1.6), scale_lightness(defaultCols[2], 1.6)], xlabel = "Variable Count", ylabel ="Matthews Correlation Coefficient")
 
@@ -717,6 +721,31 @@ def system6dEvaluations(plotOnly, alpha, samples, randomRuns, tauMax, couplingSt
                         xlabel = "Variable Count", ylabel ="Matthews Correlation Coefficient")
         vis.saveMCCCurve(final[:,2::3].T, sizes, "", diag_dir + "/SystemVARPCMCI", [], show=False, save = True, rowLabels=["PCMCI-LD","PCMCI-HD"], 
                         xlabel = "Variable Count", ylabel ="Matthews Correlation Coefficient")
+
+def nonStationarySlow(plotOnly, data_dir = "./data", diag_dir = "./diagrams"):
+    ceilings = np.linspace(0.55, 0.65, 30)
+    if not plotOnly:
+        truthMatrix = mediumCouplingMatrixCascade_LowDense
+        dim = 6
+        tipped_fast = np.zeros(30)
+        tipped_slow = np.zeros(30)
+        for i, ceil in enumerate(ceilings):
+            # dT = lambda x,t : (t <= 50) * (-0.4 / 50) * ceil
+            confound = lambda x,t : (t <= 50) * t * (-0.4 / 50) * ceil + (t > 50) * (-0.4) * ceil
+            data = DataGenerator.getCascade6dConfounded_Deterministic_Brainpy(confound, truthMatrix, 10, 50+500, dt_run = 0.1, verbose=True)
+            tipped_fast[i] = np.min(data[:dim]) < 0
+        for i, ceil in enumerate(ceilings):
+            # dT = lambda x,t : (t <= 5000) * (-0.4 / 5000) * ceil
+            confound = lambda x,t : (t <= 5000) * t * (-0.4 / 5000) * ceil + (t > 5000) * (-0.4) * ceil
+            data = DataGenerator.getCascade6dConfounded_Deterministic_Brainpy(confound, truthMatrix, 10, 500+500, dt_run=0.1, verbose=True)
+            tipped_slow[i] = np.min(data[:dim]) < 0
+        np.save(data_dir + "/Casc_forcing6d_tippedFraction_slow.npy", tipped_slow)
+        np.save(data_dir + "/Casc_forcing6d_tippedFraction_fast.npy", tipped_fast)
+    else:
+        tipped_slow = np.load(data_dir + "/Casc_forcing6d_tippedFraction_slow.npy")
+        tipped_fast = np.load(data_dir + "/Casc_forcing6d_tippedFraction_fast.npy")
+    vis.saveMCCCurve(tipped_slow, ceilings, "", diag_dir + "/forcing6d_tippedFraction_slow", xlabel="Forcing Strength", ylabel="", figsize = (10,2),dpi=300, fontsizeFactor=1.4)
+    vis.saveMCCCurve(tipped_fast, ceilings, "", diag_dir + "/forcing6d_tippedFraction_fast", xlabel="Forcing Strength", ylabel="", figsize = (10,2),dpi=300, fontsizeFactor=1.4)
 
 # conduct the forcing / nonstationarity experiment
 def nonStationaryExp(plotOnly, ceilings, alpha, samples, tauMax, randomRuns, verbose = True, comm = None, data_dir = "./data", diag_dir = "./diagrams"):
@@ -808,11 +837,11 @@ def nonStationaryExp(plotOnly, ceilings, alpha, samples, tauMax, randomRuns, ver
         defaultCols = mpl.color_sequences["tab10"]
         flippedCols = [defaultCols[0], defaultCols[0], defaultCols[1], defaultCols[1]]
         vis.saveMCCScatter(gcssInfo.T, ceilings, "", diag_dir + "/forcing6d_gcss_TPR", gcssStd.T, rowLabels=["Known Confounder TPR", "Known Confounder FPR", "Hidden Confounder TPR", "Hidden Confounder FPR"],
-                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4)
+                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4, gridded = True)
         vis.saveMCCScatter(lkifInfo.T, ceilings, "", diag_dir + "/forcing6d_lkif_TPR", lkifStd.T, rowLabels=["Known Confounder TPR", "Known Confounder FPR","Hidden Confounder TPR",  "Hidden Confounder FPR"],
-                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4)
+                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4, gridded = True)
         vis.saveMCCScatter(pcmInfo.T, ceilings, "", diag_dir + "/forcing6d_pcmci_TPR", pcmStd.T, rowLabels=["Known Confounder TPR", "Known Confounder FPR","Hidden Confounder TPR",  "Hidden Confounder FPR"],
-                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4)
+                           colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(10,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=False, xTickLabels=False, fontsizeFactor=1.4, gridded = True)
         vis.saveMCCScatter(pcmInfo.T, ceilings, "", diag_dir + "/forcing6d_pcmci_TPR_withLegend", pcmStd.T, rowLabels=["Confounder Inclusion TPR", "Confounder Inclusion FPR","Confounder Exclusion TPR",  "Confounder Exclusion FPR"],
                            colors = flippedCols, linestyles=["solid", "dotted", "solid", "dotted"], figsize=(15,2), dpi=300, legend_outside=True, ylim = (-0.05,1.05), legend=True, xTickLabels=False, fontsizeFactor=1.4, legendColumns=2)
 
@@ -1025,12 +1054,25 @@ def main():
                 print(f"An error occurred trying to create '{directory}': {e}")
     
     # set this parameter to True if you only want to plot results from the .npy data files.
-    plotOnly = False
+    plotOnly = True
     randomRuns = 100
     alpha = 0.05
     samples = 1000
     couplingStrength = 1
     tauMax = [1,1,1]
+
+    system6dEvaluations(plotOnly = plotOnly,
+    alpha = alpha,
+    samples = samples,
+    randomRuns = randomRuns,
+    tauMax = tauMax,
+    couplingStrength=couplingStrength, 
+    verbose=False,
+    comm=comm,
+    data_dir=data_dir,
+    diag_dir=diag_dir)
+    if comm.Get_rank() == 0: print("System Size/Density Evaluation finished")
+    exit()
 
     # run the random graph generation on a separate earlier run, it's not parallelizable.
     # generate_random_graphs()
